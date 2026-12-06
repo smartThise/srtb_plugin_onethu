@@ -318,7 +318,7 @@ class TestOneTHUPlugin(unittest.TestCase):
 
             plugin.client.resolve_executable = lambda: "/usr/local/bin/onethu"
             doctor_text = await plugin.cmd_doctor(self.api.MessageEvent())
-            self.assertIn("已就绪", doctor_text)
+            self.assertIn("状态正常", doctor_text)
             self.assertIn("/usr/local/bin/onethu", doctor_text)
 
             # Verify expanded slash commands (digest / dorm / call)

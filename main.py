@@ -357,7 +357,7 @@ class OneTHUPlugin(Plugin):
             if str(status).lower() not in {"ready", "authenticated", "ok", "true"}:
                 lines.append("下一步：请在 OneTHU 桌面端登录清华统一认证，或在终端运行 `onethu auth login`。")
             else:
-                lines.append("🎉 已就绪！可发送 `/onethu digest` 或直接用自然语言向机器人提问。")
+                lines.append("状态正常，可发送 `/onethu digest` 或直接对话查询。")
         else:
             lines.append(f"2. 状态返回：{brief(data, 200)}")
         return "\n".join(lines)

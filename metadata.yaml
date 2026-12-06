@@ -8,7 +8,7 @@ desc:
 short_desc:
   zh-CN: 接入 OneTHU 全部清华校园服务与主动截止提醒
   en: Full Tsinghua campus services & proactive deadline alerts via OneTHU CLI
-version: 0.2.2
+version: 0.2.3
 author: smartThise (OneTHU)
 repo: https://github.com/smartThise/srtb_plugin_onethu
 support_platforms: [qq, web]
