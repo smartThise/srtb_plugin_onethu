@@ -2,7 +2,7 @@
 
 <img src="assets/banner.svg" alt="OneTHU × ShiritaiBot" width="760">
 
-**v0.2.3 · Plugin API v2**
+**v0.2.4 · Plugin API v2**
 
 [OneTHU](https://github.com/smartThise/OneTHU) · [下载 OneTHU / CLI](https://github.com/smartThise/OneTHU/releases/latest) · [CLI 文档](https://github.com/smartThise/OneTHU/blob/dev3/docs/onethu-cli.md) · [ShiritaiBot](https://github.com/ShiritaiBot-Devs/ShiritaiBot)
 
@@ -18,8 +18,16 @@
 
 ### 1. 准备 OneTHU CLI
 
+按本机环境三选一：
+
 - **已安装 OneTHU 桌面端（0.11.4+）**：在应用内「我的 → OH / OneTHU Harness → OneTHU CLI」一键安装并开启外部 CLI 授权，自动共享现有桌面登录态。
-- **独立使用 CLI（无桌面端）**：从 [OneTHU Releases](https://github.com/smartThise/OneTHU/releases/latest)（或[清华云盘镜像](https://cloud.tsinghua.edu.cn/d/56f78a2a0b144a6ab737/)）下载对应平台的 `OneTHU-CLI` 压缩包（内置 Node 运行时，无需预装 Node），解压后执行一次登录并启动常驻进程：
+- **本机已有 Node.js（20.19+ / 22+）**：从 [OneTHU Releases](https://github.com/smartThise/OneTHU/releases/latest) 下载轻量 `onethu-cli-*.tgz`（约 5 MB），全局安装即可：
+  ```bash
+  npm install -g ./onethu-cli-*.tgz
+  onethu auth login
+  onethu daemon start
+  ```
+- **无桌面端且无 Node.js**：从 [OneTHU Releases](https://github.com/smartThise/OneTHU/releases/latest)（或[清华云盘镜像](https://cloud.tsinghua.edu.cn/d/56f78a2a0b144a6ab737/)）下载对应平台的 `OneTHU-CLI_*.zip`（约 37–40 MB，内置 Node 运行时），解压后执行：
   ```bash
   ./onethu auth login      # Windows 使用 .\onethu.cmd
   ./onethu daemon start
