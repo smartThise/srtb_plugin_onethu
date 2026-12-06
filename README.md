@@ -2,7 +2,7 @@
 
 <img src="assets/banner.svg" alt="OneTHU × ShiritaiBot" width="760">
 
-**v0.2.0 · Plugin API v2**
+**v0.2.1 · Plugin API v2**
 
 [OneTHU 主仓库](https://github.com/smartThise/OneTHU) · [OneTHU CLI 文档](https://github.com/smartThise/OneTHU/blob/dev3/docs/onethu-cli.md) · [ShiritaiBot](https://github.com/ShiritaiBot-Devs/ShiritaiBot) · [ShiritaiBot 插件市场](https://plugin.shiritaibot.com/)
 
@@ -17,8 +17,9 @@
 - **零额外 Python 依赖**：仅使用 Python 标准库与 `shiritaibot.api`，全部通过 `asyncio.create_subprocess_exec`（无 `shell=True`）异步调用，不阻塞 ShiritaiBot 事件循环。
 - **严格权限与校园服务合规边界**：
   - 所有工具与指令强制仅限 **主人私聊 / WebUI**，杜绝群聊或访客泄露个人校园数据。
-  - 只读工具（`onethu_status`、`onethu_commands`、`onethu_schema`、`onethu_query`、`onethu_campus_digest`）声明 `risk="safe"`，并在执行前对照实时 `onethu commands` 校验 `mutation == false`。
-  - 写操作工具 `onethu_mutate` 默认关闭；开启 `allow_mutations` 后动态注册为 `risk="sensitive"`，仍受 OneTHU 本机执行策略约束。
+  - 只读 CLI 工具（`onethu_status`、`onethu_commands`、`onethu_schema`、`onethu_query`、`onethu_campus_digest`）按插件市场安全规范声明为 `risk="sensitive"`，执行前对照实时 `onethu commands` 目录做 **fail-closed** 校验（仅放行显式 `mutation === false` 的操作，缺失或异常标记一律拒绝）。
+  - 写操作工具 `onethu_mutate` 默认关闭；开启 `allow_mutations` 后动态注册为 `risk="dangerous"`，仍受 OneTHU 本机执行策略约束。
+  - 所有返回给模型或提交给主动性引擎的外部校园数据均附加不可信边界标记（`trust: "untrusted_external_data"` 与安全提示），防范公告/邮件正文中的 Prompt Injection。
   - 依据 OneTHU 校园信息服务保护约定，代码层直接拦截自动预约提交操作（`library.book`、`libroom.book`、`kongjian.book`、`venue.jump`）以及本机高权限控制命名空间（`auth`、`config`、`daemon`、`plugins`、`im`、`agent`、`notifications`）。
   - 返回 JSON 自动按 `max_output_chars` 截断，防止污染模型上下文。
 - **原生接入主动性引擎（Proactive Engine）**：可选后台轮询 `info.deadlines`、`learn.notifications`、`yuketang.homework`（最低间隔 300 秒，遵守校园服务访问频率），首次同步仅建立 KV 基线不刷屏，后续以 `ExternalEvent` 送交 ShiritaiBot 分诊与临近截止提醒。
@@ -70,14 +71,14 @@
 
 ### LLM 工具
 
-| 工具名 | 风险等级 | Chat 模式 | 说明 |
-| --- | --- | --- | --- |
-| `onethu_status` | `safe` | ✅ | 查询 CLI / 守护进程 / 校园账号会话状态 |
-| `onethu_campus_digest` | `safe` | ✅ | 一键汇总近期截止、日程、校园卡与宿舍电费 |
-| `onethu_commands` | `safe` | — | 按命名空间检索可用校园操作 |
-| `onethu_schema` | `safe` | — | 查看任意操作的精确参数 JSON Schema |
-| `onethu_query` | `safe` | — | 调用任意只读操作（强制拦截写操作） |
-| `onethu_mutate` | `sensitive` | — | 默认关闭；开启后执行受控写操作（禁止自动预约） |
+| 工具名 | 风险等级 | 说明 |
+| --- | --- | --- |
+| `onethu_status` | `sensitive` | 查询 CLI / 守护进程 / 校园账号会话状态 |
+| `onethu_campus_digest` | `sensitive` | 一键汇总近期截止、日程、校园卡与宿舍电费（带不可信数据标记） |
+| `onethu_commands` | `sensitive` | 按命名空间检索可用校园操作 |
+| `onethu_schema` | `sensitive` | 查看任意操作的精确参数 JSON Schema |
+| `onethu_query` | `sensitive` | 调用任意只读操作（fail-closed 拦截写操作，带不可信数据标记） |
+| `onethu_mutate` | `dangerous` | 默认关闭；开启后执行受控写操作（禁止自动预约） |
 
 ## 许可与合规说明
 

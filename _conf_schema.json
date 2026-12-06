@@ -85,8 +85,8 @@
       "en": "Enable mutation tool (sensitive)"
     },
     "hint": {
-      "zh-CN": "开启后注册 onethu_mutate（风险等级 sensitive），允许经审批后调用日程写入、预约、GitLab 评论等操作。仍受 OneTHU 本机执行策略约束。",
-      "en": "Registers `onethu_mutate` (risk: sensitive) for approved write operations. Still bounded by OneTHU's local execution policy."
+      "zh-CN": "开启后注册 onethu_mutate（风险等级 dangerous），允许经审批后调用日程写入、取消预约、GitLab 评论等操作（禁止自动预约）。仍受 OneTHU 本机执行策略约束。",
+      "en": "Registers `onethu_mutate` (risk: dangerous) for approved write operations (automated booking blocked). Still bounded by OneTHU's local execution policy."
     },
     "obvious_hint": true,
     "default": false

@@ -39,7 +39,7 @@ class OneTHUClientError(RuntimeError):
 class CommandEntry:
     name: str
     description: str
-    mutation: bool
+    mutation: bool | None
     parameters: dict[str, Any] | None = None
 
 
@@ -168,10 +168,12 @@ class OneTHUClient:
             name = item.get("name")
             if not isinstance(name, str) or not _OP_RE.match(name):
                 continue
+            raw_mutation = item.get("mutation")
+            mutation = raw_mutation if isinstance(raw_mutation, bool) else None
             catalog[name] = CommandEntry(
                 name=name,
                 description=str(item.get("description") or ""),
-                mutation=bool(item.get("mutation", False)),
+                mutation=mutation,
                 parameters=item.get("parameters")
                 if isinstance(item.get("parameters"), dict)
                 else None,
@@ -195,6 +197,8 @@ class OneTHUClient:
             if entry_ns in BLOCKED_NAMESPACES or entry.name in BLOCKED_OPERATIONS:
                 continue
             if ns and entry_ns != ns:
+                continue
+            if entry.mutation is None:
                 continue
             if entry.mutation and not include_mutations:
                 continue
@@ -221,7 +225,11 @@ class OneTHUClient:
             raise OneTHUClientError(
                 f"未找到操作 `{op}`。请先调用 onethu_commands 查看可用操作。"
             )
-        if entry.mutation:
+        if entry.mutation is None:
+            raise OneTHUClientError(
+                f"操作 `{op}` 缺少有效的只读/写操作标记，已按安全策略拒绝执行。"
+            )
+        if entry.mutation is not False:
             raise OneTHUClientError(
                 f"操作 `{op}` 属于写操作，不能通过只读工具 onethu_query 调用。"
             )
@@ -237,8 +245,10 @@ class OneTHUClient:
             raise OneTHUClientError(
                 f"未找到操作 `{op}`。请先调用 onethu_commands 查看可用操作。"
             )
-        if not entry.mutation:
-            return await self._call_raw(op, args or [])
+        if entry.mutation is None:
+            raise OneTHUClientError(
+                f"操作 `{op}` 缺少有效的操作类型标记，已按安全策略拒绝执行。"
+            )
         # Note: intentionally does NOT pass --confirm; OneTHU CLI enforces its own
         # local automatic-execution policy (`onethu config automatic on/off`).
         return await self._call_raw(op, args or [])

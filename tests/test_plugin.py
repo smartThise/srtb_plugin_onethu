@@ -209,6 +209,30 @@ class TestOneTHUPlugin(unittest.TestCase):
         self.assertTrue(compacted["truncated"])
         self.assertEqual(len(compacted["preview"]), 1000)
 
+    def test_fail_closed_when_mutation_flag_missing(self):
+        from srtb_plugin_onethu.client import OneTHUClient, OneTHUClientError
+
+        client = OneTHUClient()
+
+        async def fake_exec(subargs, *, timeout=None):
+            if subargs == ["commands"]:
+                return [
+                    {"name": "info.ok", "description": "valid readonly", "mutation": False},
+                    {"name": "info.missing", "description": "missing flag"},
+                    {"name": "info.badtype", "description": "bad type", "mutation": "false"},
+                ]
+            return {"ok": True}
+
+        client._exec = fake_exec
+
+        cmds = asyncio.run(client.list_commands("info", include_mutations=False))
+        self.assertEqual([c["name"] for c in cmds], ["info.ok"])
+
+        with self.assertRaises(OneTHUClientError):
+            asyncio.run(client.call_readonly("info.missing", []))
+        with self.assertRaises(OneTHUClientError):
+            asyncio.run(client.call_readonly("info.badtype", []))
+
     def test_live_cli_commands_smoke(self):
         from srtb_plugin_onethu.client import OneTHUClient, OneTHUClientError
 
@@ -237,7 +261,7 @@ class TestOneTHUPlugin(unittest.TestCase):
         async def _run():
             await plugin.initialize()
             self.assertIn("onethu_mutate", ctx.registered_tools)
-            self.assertEqual(ctx.registered_tools["onethu_mutate"][3], "sensitive")
+            self.assertEqual(ctx.registered_tools["onethu_mutate"][3], "dangerous")
             self.assertIsNotNone(plugin._poll_task)
 
             # Group chat must be rejected
@@ -275,6 +299,9 @@ class TestOneTHUPlugin(unittest.TestCase):
             kinds = [e.kind for e in ctx.emitted_events]
             self.assertIn("onethu.deadline.new", kinds)
             self.assertEqual(kinds.count("onethu.deadline.soon"), 2)
+            self.assertTrue(
+                all(e.payload.get("trust") == "untrusted_external_data" for e in ctx.emitted_events)
+            )
 
             # Verify cmd_status parses real `onethu status` JSON shape
             async def fake_status():
