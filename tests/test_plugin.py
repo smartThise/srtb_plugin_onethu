@@ -316,6 +316,11 @@ class TestOneTHUPlugin(unittest.TestCase):
             self.assertIn("ready", status_text)
             self.assertIn("2025000001", status_text)
 
+            plugin.client.resolve_executable = lambda: "/usr/local/bin/onethu"
+            doctor_text = await plugin.cmd_doctor(self.api.MessageEvent())
+            self.assertIn("已就绪", doctor_text)
+            self.assertIn("/usr/local/bin/onethu", doctor_text)
+
             # Verify expanded slash commands (digest / dorm / call)
             async def fake_readonly_cmds(op, args=None):
                 if op == "dorm.eleRemainder":

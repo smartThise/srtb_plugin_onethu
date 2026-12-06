@@ -73,14 +73,21 @@ class OneTHUClient:
             if os.path.isfile(raw) and os.access(raw, os.X_OK):
                 return raw
             raise OneTHUClientError(
-                f"OneTHU CLI 不存在或不可执行：{raw}。请检查插件配置中的 cli_path。"
+                f"OneTHU CLI 不存在或不可执行：{raw}。"
+                "请在插件配置中修正 cli_path，或通过 OneTHU 桌面端「我的 → OH / OneTHU Harness → OneTHU CLI」重新安装。"
             )
         found = shutil.which(raw)
-        if not found:
-            raise OneTHUClientError(
-                f"未在 PATH 中找到 `{raw}`。请先安装 OneTHU CLI，或在插件配置中填写绝对路径。"
-            )
-        return found
+        if found:
+            return found
+        if raw in {"onethu", "onethu.cmd"}:
+            for candidate in _default_cli_candidates():
+                if os.path.isfile(candidate) and os.access(candidate, os.X_OK):
+                    return candidate
+        raise OneTHUClientError(
+            f"未找到 `{raw}`（已自动检查 PATH 及 OneTHU 默认安装目录）。\n"
+            "• 已有 OneTHU 桌面端：在「我的 → OH / OneTHU Harness → OneTHU CLI」点击一键安装；\n"
+            "• 无桌面端：前往 https://github.com/smartThise/OneTHU/releases/latest 下载对应平台 OneTHU-CLI 压缩包（自带 Node 运行时），解压后将路径填入插件配置 cli_path。"
+        )
 
     def _base_flags(self) -> list[str]:
         flags: list[str] = ["--json", "--timeout", str(self.timeout_seconds * 1000)]
@@ -287,6 +294,24 @@ class OneTHUClient:
             "preview": serialized[: self.max_output_chars],
             "hint": "返回内容过长已截断，请缩小查询范围或指定具体 ID。",
         }
+
+
+def _default_cli_candidates() -> list[str]:
+    home = os.path.expanduser("~")
+    candidates = [
+        os.path.join(home, ".local", "bin", "onethu"),
+        "/opt/homebrew/bin/onethu",
+        "/usr/local/bin/onethu",
+    ]
+    local_app_data = os.environ.get("LOCALAPPDATA")
+    if local_app_data:
+        candidates.extend(
+            [
+                os.path.join(local_app_data, "OneTHU", "bin", "onethu.cmd"),
+                os.path.join(local_app_data, "OneTHU", "cli", "bin", "onethu.cmd"),
+            ]
+        )
+    return candidates
 
 
 def _extract_error_message(text: str) -> str:

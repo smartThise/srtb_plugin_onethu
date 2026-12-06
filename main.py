@@ -324,6 +324,46 @@ class OneTHUPlugin(Plugin):
 
     @hook.permission(Permission.OWNER)
     @hook.message_type(MessageType.PRIVATE)
+    @onethu_cmd.command("doctor")
+    async def cmd_doctor(self, event: MessageEvent):
+        """检查 OneTHU CLI 安装、连接与登录状态并给出配置指引：/onethu doctor"""
+        lines = ["【OneTHU 接入自检】"]
+        try:
+            exe = self.client.resolve_executable()
+            lines.append(f"1. CLI 可执行文件：✅ {exe}")
+        except OneTHUClientError as exc:
+            lines.append(f"1. CLI 可执行文件：❌\n{exc}")
+            return "\n".join(lines)
+
+        try:
+            data = await self.client.status()
+        except OneTHUClientError as exc:
+            lines.append(f"2. 运行时连接：❌ {exc}")
+            lines.append(
+                "建议：打开 OneTHU 桌面端并开启外部 CLI 授权，或在终端执行 `onethu auth login` + `onethu daemon start`。"
+            )
+            return "\n".join(lines)
+
+        if isinstance(data, dict):
+            connected = bool(data.get("connected"))
+            session = data.get("session") if isinstance(data.get("session"), dict) else {}
+            status = session.get("status") or ("ready" if connected else "unknown")
+            username = session.get("username") or data.get("username") or "-"
+            op_count = data.get("operationCount")
+            lines.append(f"2. 运行时连接：{'✅ 已连接' if connected else '⚠️ 未连接'}（模式：{self.config['connection_mode']}）")
+            lines.append(f"3. 校园账号会话：{status}（账号：{username}）")
+            if op_count is not None:
+                lines.append(f"4. 可用操作数：{op_count}")
+            if str(status).lower() not in {"ready", "authenticated", "ok", "true"}:
+                lines.append("下一步：请在 OneTHU 桌面端登录清华统一认证，或在终端运行 `onethu auth login`。")
+            else:
+                lines.append("🎉 已就绪！可发送 `/onethu digest` 或直接用自然语言向机器人提问。")
+        else:
+            lines.append(f"2. 状态返回：{brief(data, 200)}")
+        return "\n".join(lines)
+
+    @hook.permission(Permission.OWNER)
+    @hook.message_type(MessageType.PRIVATE)
     @onethu_cmd.command("status")
     async def cmd_status(self, event: MessageEvent):
         """查看 OneTHU 连接与登录状态：/onethu status"""
