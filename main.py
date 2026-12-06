@@ -10,7 +10,7 @@ import asyncio
 import hashlib
 import json
 import re
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 from shiritaibot.api import (
@@ -38,6 +38,28 @@ def _clean_text(value: Any, limit: int = 240) -> str:
     text = _HTML_TAG_RE.sub(" ", str(value))
     text = " ".join(text.split())
     return text[:limit]
+
+
+def _format_kv_summary(title: str, data: Any, max_len: int = 1200) -> str:
+    if data is None:
+        return f"{title}：无数据"
+    if isinstance(data, (str, int, float, bool)):
+        return f"{title}：{data}"
+    text = json.dumps(data, ensure_ascii=False, indent=2)
+    if len(text) > max_len:
+        text = text[:max_len] + "\n…（已截断，完整结果请让机器人调用工具查询）"
+    return f"{title}：\n{text}"
+
+
+def _extract_list(data: Any, *keys: str) -> list[Any]:
+    if isinstance(data, list):
+        return data
+    if isinstance(data, dict):
+        for key in keys:
+            val = data.get(key)
+            if isinstance(val, list):
+                return val
+    return []
 
 
 def _parse_iso_dt(raw: Any) -> datetime | None:
@@ -380,6 +402,368 @@ class OneTHUPlugin(Plugin):
         if baseline_count is not None:
             return self.t("poll_baseline_done", count=baseline_count)
         return self.t("poll_done", emitted=emitted)
+
+    @hook.permission(Permission.OWNER)
+    @hook.message_type(MessageType.PRIVATE)
+    @onethu_cmd.command("digest")
+    async def cmd_digest(self, event: MessageEvent):
+        """校园今日概览（截止/日程/校园卡/电费）：/onethu digest"""
+        async def _safe(op: str, op_args: list[Any] | None = None) -> Any:
+            try:
+                return await self.client.call_readonly(op, op_args or [])
+            except OneTHUClientError as exc:
+                return f"失败（{exc}）"
+
+        deadlines, agenda, card, dorm = await asyncio.gather(
+            _safe("info.deadlines"),
+            _safe("cal.agenda"),
+            _safe("card.info"),
+            _safe("dorm.eleRemainder"),
+        )
+        ddl_items = _extract_list(deadlines, "items")
+        agenda_items = _extract_list(agenda, "items", "events")
+        parts = [
+            "【OneTHU 校园概览】",
+            f"- 近期截止：{len(ddl_items)} 项" if isinstance(deadlines, (list, dict)) else f"- 近期截止：{deadlines}",
+            f"- 近期日程：{len(agenda_items)} 项" if isinstance(agenda, (list, dict)) else f"- 近期日程：{agenda}",
+            f"- 校园卡：{brief(card, 120)}",
+            f"- 宿舍电费：{brief(dorm, 120)}",
+        ]
+        return "\n".join(parts)
+
+    @hook.permission(Permission.OWNER)
+    @hook.message_type(MessageType.PRIVATE)
+    @onethu_cmd.command("schedule")
+    async def cmd_schedule(self, event: MessageEvent, days: int = 7):
+        """查看未来 N 天课表（默认 7 天）：/onethu schedule [天数]"""
+        days = max(1, min(days, 31))
+        today = date.today()
+        end = today + timedelta(days=days)
+        try:
+            data = await self.client.call_readonly("info.schedule", [today.isoformat(), end.isoformat()])
+        except OneTHUClientError as exc:
+            raise PublicError(str(exc)) from exc
+        items = _extract_list(data, "items", "schedules", "courses")
+        if not items:
+            return f"{today.isoformat()} 至 {end.isoformat()} 暂无课表安排。"
+        lines = [f"课表（{today.isoformat()} ~ {end.isoformat()}，共 {len(items)} 条）："]
+        for item in items[:20]:
+            if isinstance(item, dict):
+                name = _clean_text(item.get("name") or item.get("title") or item.get("courseName"), 48)
+                when = _clean_text(item.get("date") or item.get("day") or item.get("startTime") or item.get("time"), 32)
+                loc = _clean_text(item.get("location") or item.get("room"), 24)
+                lines.append(f"- {when} {name}" + (f" @ {loc}" if loc else ""))
+        return "\n".join(lines)
+
+    @hook.permission(Permission.OWNER)
+    @hook.message_type(MessageType.PRIVATE)
+    @onethu_cmd.command("agenda")
+    async def cmd_agenda(self, event: MessageEvent, start_ymd: str = "", end_ymd: str = ""):
+        """查看日程（默认今天起 14 天）：/onethu agenda [开始YYYY-MM-DD] [结束YYYY-MM-DD]"""
+        op_args = [x for x in (start_ymd.strip(), end_ymd.strip()) if x]
+        try:
+            data = await self.client.call_readonly("cal.agenda", op_args)
+        except OneTHUClientError as exc:
+            raise PublicError(str(exc)) from exc
+        items = _extract_list(data, "items", "events")
+        if not items:
+            return "该时间窗内暂无日程。"
+        lines = [f"日程（共 {len(items)} 条）："]
+        for item in items[:20]:
+            if isinstance(item, dict):
+                title = _clean_text(item.get("title") or item.get("summary"), 50)
+                when = _clean_text(item.get("date") or item.get("start") or item.get("startDate"), 32)
+                loc = _clean_text(item.get("location"), 24)
+                lines.append(f"- {when} {title}" + (f" @ {loc}" if loc else ""))
+        return "\n".join(lines)
+
+    @hook.permission(Permission.OWNER)
+    @hook.message_type(MessageType.PRIVATE)
+    @onethu_cmd.command("hw")
+    async def cmd_hw(self, event: MessageEvent, keyword: str = ""):
+        """查看网络学堂作业（可按课程关键词筛选）：/onethu hw [课程关键词]"""
+        try:
+            courses = _extract_list(await self.client.call_readonly("learn.courses", []), "courses")
+        except OneTHUClientError as exc:
+            raise PublicError(str(exc)) from exc
+        kw = keyword.strip().lower()
+        matched = [
+            c for c in courses
+            if isinstance(c, dict)
+            and c.get("id")
+            and (not kw or kw in str(c.get("name") or c.get("chineseName") or "").lower())
+        ][:10]
+        if not matched:
+            return "未匹配到对应课程。"
+        lines: list[str] = []
+        for course in matched:
+            cname = _clean_text(course.get("name") or course.get("chineseName"), 30)
+            try:
+                hws = _extract_list(await self.client.call_readonly("learn.homework", [str(course["id"])]), "homeworks")
+            except OneTHUClientError:
+                continue
+            for hw in hws[:8]:
+                if not isinstance(hw, dict):
+                    continue
+                if not kw and hw.get("submitted"):
+                    continue
+                title = _clean_text(hw.get("title"), 50)
+                due = _clean_text(hw.get("deadline"), 24)
+                mark = "已交" if hw.get("submitted") else "未交"
+                lines.append(f"- [{cname}] {title}（{mark}｜{due}）")
+        if not lines:
+            return "未发现符合条件的作业（默认不筛选关键词时仅显示未交作业）。"
+        return f"网络学堂作业（展示前 {min(len(lines), 20)} 条）：\n" + "\n".join(lines[:20])
+
+    @hook.permission(Permission.OWNER)
+    @hook.message_type(MessageType.PRIVATE)
+    @onethu_cmd.command("notices")
+    async def cmd_notices(self, event: MessageEvent, keyword: str = ""):
+        """查看网络学堂最新公告：/onethu notices [课程关键词]"""
+        try:
+            courses = _extract_list(await self.client.call_readonly("learn.courses", []), "courses")
+        except OneTHUClientError as exc:
+            raise PublicError(str(exc)) from exc
+        kw = keyword.strip().lower()
+        matched = [
+            c for c in courses
+            if isinstance(c, dict)
+            and c.get("id")
+            and (not kw or kw in str(c.get("name") or c.get("chineseName") or "").lower())
+        ][:8]
+        if not matched:
+            return "未匹配到对应课程。"
+        lines: list[str] = []
+        for course in matched:
+            cname = _clean_text(course.get("name") or course.get("chineseName"), 30)
+            try:
+                ns = _extract_list(await self.client.call_readonly("learn.notifications", [str(course["id"])]), "notifications")
+            except OneTHUClientError:
+                continue
+            for n in ns[:3]:
+                if isinstance(n, dict):
+                    title = _clean_text(n.get("title"), 50)
+                    ptime = _clean_text(n.get("publishTime"), 20)
+                    lines.append(f"- [{cname}] {title} ({ptime})")
+        if not lines:
+            return "未查询到课程公告。"
+        return f"网络学堂公告（前 {min(len(lines), 18)} 条）：\n" + "\n".join(lines[:18])
+
+    @hook.permission(Permission.OWNER)
+    @hook.message_type(MessageType.PRIVATE)
+    @onethu_cmd.command("ykt")
+    async def cmd_ykt(self, event: MessageEvent, days: int = 30):
+        """查看雨课堂近期作业：/onethu ykt [天数]"""
+        days = max(1, min(days, 365))
+        try:
+            data = await self.client.call_readonly("yuketang.homework", ["", days])
+        except OneTHUClientError as exc:
+            raise PublicError(str(exc)) from exc
+        items = _extract_list(data, "items", "homeworks")
+        if not items:
+            return f"未来 {days} 天暂无雨课堂作业。"
+        lines = [f"雨课堂作业（未来 {days} 天，共 {len(items)} 条）："]
+        for item in items[:15]:
+            if isinstance(item, dict):
+                course = _clean_text(item.get("classroomName") or item.get("courseName"), 28)
+                title = _clean_text(item.get("title") or item.get("name"), 50)
+                due = _clean_text(item.get("deadline") or item.get("endTime"), 24)
+                lines.append(f"- [{course}] {title} ({due})" if course else f"- {title} ({due})")
+        return "\n".join(lines)
+
+    @hook.permission(Permission.OWNER)
+    @hook.message_type(MessageType.PRIVATE)
+    @onethu_cmd.command("exams")
+    async def cmd_exams(self, event: MessageEvent):
+        """查看考试安排：/onethu exams"""
+        try:
+            data = await self.client.call_readonly("info.exams", [])
+        except OneTHUClientError as exc:
+            raise PublicError(str(exc)) from exc
+        items = _extract_list(data, "items", "exams")
+        if not items:
+            return "暂无考试安排。"
+        lines = [f"考试安排（共 {len(items)} 门）："]
+        for item in items[:20]:
+            if isinstance(item, dict):
+                name = _clean_text(item.get("courseName") or item.get("name") or item.get("title"), 40)
+                when = _clean_text(item.get("time") or item.get("date"), 32)
+                loc = _clean_text(item.get("location") or item.get("room"), 24)
+                lines.append(f"- {name}｜{when}" + (f" @ {loc}" if loc else ""))
+        return "\n".join(lines)
+
+    @hook.permission(Permission.OWNER)
+    @hook.message_type(MessageType.PRIVATE)
+    @onethu_cmd.command("report")
+    async def cmd_report(self, event: MessageEvent):
+        """查看成绩单摘要：/onethu report"""
+        try:
+            data = await self.client.call_readonly("info.report", [])
+        except OneTHUClientError as exc:
+            raise PublicError(str(exc)) from exc
+        return _format_kv_summary("成绩单摘要", data, 1500)
+
+    @hook.permission(Permission.OWNER)
+    @hook.message_type(MessageType.PRIVATE)
+    @onethu_cmd.command("card")
+    async def cmd_card(self, event: MessageEvent):
+        """查看校园卡余额与近期流水：/onethu card"""
+        today = date.today()
+        start = today - timedelta(days=7)
+        try:
+            info = await self.client.call_readonly("card.info", [])
+        except OneTHUClientError as exc:
+            raise PublicError(str(exc)) from exc
+        try:
+            txs = await self.client.call_readonly("card.transactions", [start.isoformat(), today.isoformat()])
+        except OneTHUClientError:
+            txs = None
+        parts = [_format_kv_summary("校园卡信息", info, 600)]
+        if txs:
+            tx_items = _extract_list(txs, "items", "transactions")
+            if tx_items:
+                parts.append(f"近 7 天流水（前 {min(len(tx_items), 8)} 条）：")
+                for tx in tx_items[:8]:
+                    parts.append(f"- {brief(tx, 90)}")
+        return "\n".join(parts)
+
+    @hook.permission(Permission.OWNER)
+    @hook.message_type(MessageType.PRIVATE)
+    @onethu_cmd.command("dorm")
+    async def cmd_dorm(self, event: MessageEvent):
+        """查看宿舍电费余额：/onethu dorm"""
+        try:
+            data = await self.client.call_readonly("dorm.eleRemainder", [])
+        except OneTHUClientError as exc:
+            raise PublicError(str(exc)) from exc
+        return _format_kv_summary("宿舍电费余额", data, 800)
+
+    @hook.permission(Permission.OWNER)
+    @hook.message_type(MessageType.PRIVATE)
+    @onethu_cmd.command("net")
+    async def cmd_net(self, event: MessageEvent):
+        """查看校园网余额与在线设备数：/onethu net"""
+        try:
+            bal, devs = await asyncio.gather(
+                self.client.call_readonly("network.balance", []),
+                self.client.call_readonly("network.deviceCount", []),
+            )
+        except OneTHUClientError as exc:
+            raise PublicError(str(exc)) from exc
+        return _format_kv_summary("校园网状态", {"balance": bal, "devices": devs}, 800)
+
+    @hook.permission(Permission.OWNER)
+    @hook.message_type(MessageType.PRIVATE)
+    @onethu_cmd.command("lib")
+    async def cmd_lib(self, event: MessageEvent):
+        """查看图书馆预约记录：/onethu lib"""
+        try:
+            data = await self.client.call_readonly("library.records", [])
+        except OneTHUClientError as exc:
+            raise PublicError(str(exc)) from exc
+        return _format_kv_summary("图书馆预约记录", data, 1200)
+
+    @hook.permission(Permission.OWNER)
+    @hook.message_type(MessageType.PRIVATE)
+    @onethu_cmd.command("room")
+    async def cmd_room(self, event: MessageEvent, building: str = "", week: int = 0):
+        """查看教学楼列表或指定教学楼空教室：/onethu room [教学楼名] [周次]"""
+        try:
+            if not building.strip():
+                data = await self.client.call_readonly("info.classroomList", [])
+                return _format_kv_summary("可用教学楼列表", data, 1200)
+            data = await self.client.call_readonly("info.classroomState", [building.strip(), week or 1])
+        except OneTHUClientError as exc:
+            raise PublicError(str(exc)) from exc
+        return _format_kv_summary(f"教室状态（{building.strip()}）", data, 1500)
+
+    @hook.permission(Permission.OWNER)
+    @hook.message_type(MessageType.PRIVATE)
+    @onethu_cmd.command("mail")
+    async def cmd_mail(self, event: MessageEvent, keyword: str = ""):
+        """查看清华邮箱最新邮件或按关键词搜索：/onethu mail [关键词]"""
+        try:
+            if keyword.strip():
+                data = await self.client.call_readonly("mail.search", ["INBOX", keyword.strip()])
+            else:
+                data = await self.client.call_readonly("mail.list", ["INBOX", 10])
+        except OneTHUClientError as exc:
+            raise PublicError(str(exc)) from exc
+        items = _extract_list(data, "items", "messages")
+        if not items:
+            return "未查询到邮件。"
+        lines = [f"清华邮箱（共 {len(items)} 封）："]
+        for m in items[:10]:
+            if isinstance(m, dict):
+                subj = _clean_text(m.get("subject") or m.get("title"), 55)
+                sender = _clean_text(m.get("from") or m.get("sender"), 28)
+                dt = _clean_text(m.get("date"), 20)
+                lines.append(f"- {subj}（{sender}｜{dt}）")
+        return "\n".join(lines)
+
+    @hook.permission(Permission.OWNER)
+    @hook.message_type(MessageType.PRIVATE)
+    @onethu_cmd.command("news")
+    async def cmd_news(self, event: MessageEvent, keyword: str = ""):
+        """查看清华新闻或搜索新闻：/onethu news [关键词]"""
+        try:
+            if keyword.strip():
+                data = await self.client.call_readonly("info.searchNews", [keyword.strip(), 1])
+            else:
+                data = await self.client.call_readonly("info.news", [1])
+        except OneTHUClientError as exc:
+            raise PublicError(str(exc)) from exc
+        items = _extract_list(data, "items", "news")
+        if not items:
+            return "未查询到新闻。"
+        lines = [f"清华新闻（前 {min(len(items), 10)} 条）："]
+        for item in items[:10]:
+            if isinstance(item, dict):
+                title = _clean_text(item.get("name") or item.get("title"), 60)
+                dt = _clean_text(item.get("date") or item.get("time"), 20)
+                lines.append(f"- {title}" + (f" ({dt})" if dt else ""))
+        return "\n".join(lines)
+
+    @hook.permission(Permission.OWNER)
+    @hook.message_type(MessageType.PRIVATE)
+    @onethu_cmd.command("ops")
+    async def cmd_ops(self, event: MessageEvent, namespace: str = ""):
+        """查看可用 OneTHU 只读操作目录：/onethu ops [命名空间]"""
+        try:
+            items = await self.client.list_commands(namespace, include_mutations=False)
+        except OneTHUClientError as exc:
+            raise PublicError(str(exc)) from exc
+        if namespace.strip():
+            lines = [f"命名空间 `{namespace.strip()}` 只读操作（{len(items)} 个）："]
+            for it in items[:30]:
+                lines.append(f"- {it['name']}：{_clean_text(it['description'], 50)}")
+            return "\n".join(lines)
+        grouped: dict[str, int] = {}
+        for it in items:
+            ns = it["name"].split(".", 1)[0]
+            grouped[ns] = grouped.get(ns, 0) + 1
+        summary = "、".join(f"{ns}({cnt})" for ns, cnt in sorted(grouped.items()))
+        return f"可用只读命名空间（共 {len(items)} 个操作）：\n{summary}\n使用 `/onethu ops <命名空间>` 查看详情，`/onethu call <操作> [JSON参数]` 直接调用。"
+
+    @hook.permission(Permission.OWNER)
+    @hook.message_type(MessageType.PRIVATE)
+    @onethu_cmd.command("call")
+    async def cmd_call(self, event: MessageEvent, operation: str, raw_args: str = ""):
+        """直调任意 OneTHU 只读操作（零 LLM 消耗）：/onethu call <namespace.method> [JSON参数数组]"""
+        op_args: list[Any] = []
+        if raw_args.strip():
+            try:
+                parsed = json.loads(raw_args)
+            except json.JSONDecodeError as exc:
+                raise PublicError(f"参数不是合法 JSON：{exc}") from exc
+            if not isinstance(parsed, list):
+                raise PublicError("参数必须是 JSON 数组，例如 [] 或 [\"COURSE_ID\"]。")
+            op_args = parsed
+        try:
+            data = await self.client.call_readonly(operation, op_args)
+        except OneTHUClientError as exc:
+            raise PublicError(str(exc)) from exc
+        return _format_kv_summary(operation, data, 1800)
 
     # ------------------------------------------------------------------
     # Proactive Engine Polling

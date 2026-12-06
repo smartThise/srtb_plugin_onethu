@@ -289,6 +289,28 @@ class TestOneTHUPlugin(unittest.TestCase):
             self.assertIn("ready", status_text)
             self.assertIn("2025000001", status_text)
 
+            # Verify expanded slash commands (digest / dorm / call)
+            async def fake_readonly_cmds(op, args=None):
+                if op == "dorm.eleRemainder":
+                    return {"remainder": 42.5}
+                if op == "info.deadlines":
+                    return []
+                if op == "cal.agenda":
+                    return []
+                if op == "card.info":
+                    return {"balance": 100.0}
+                return {"op": op, "args": args}
+
+            plugin.client.call_readonly = fake_readonly_cmds
+            dorm_text = await plugin.cmd_dorm(self.api.MessageEvent())
+            self.assertIn("42.5", dorm_text)
+            digest_text = await plugin.cmd_digest(self.api.MessageEvent())
+            self.assertIn("OneTHU 校园概览", digest_text)
+            call_text = await plugin.cmd_call(self.api.MessageEvent(), "info.schoolCalendar", "[]")
+            self.assertIn("info.schoolCalendar", call_text)
+            with self.assertRaises(self.api.PublicError):
+                await plugin.cmd_call(self.api.MessageEvent(), "info.schoolCalendar", "{bad")
+
             await plugin.terminate()
             self.assertIsNone(plugin._poll_task)
 

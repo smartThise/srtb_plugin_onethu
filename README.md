@@ -2,7 +2,7 @@
 
 <img src="assets/banner.svg" alt="OneTHU × ShiritaiBot" width="760">
 
-**v0.1.0 · Plugin API v2**
+**v0.2.0 · Plugin API v2**
 
 [OneTHU 主仓库](https://github.com/smartThise/OneTHU) · [OneTHU CLI 文档](https://github.com/smartThise/OneTHU/blob/dev3/docs/onethu-cli.md) · [ShiritaiBot](https://github.com/ShiritaiBot-Devs/ShiritaiBot) · [ShiritaiBot 插件市场](https://plugin.shiritaibot.com/)
 
@@ -42,14 +42,31 @@
 
 ## 指令与工具一览
 
-### 快捷指令（仅主人私聊）
+### 快捷指令（仅主人私聊，零 LLM 消耗）
 
-| 指令 | 说明 |
-| --- | --- |
-| `/onethu status` | 查看 OneTHU CLI 连接与登录状态 |
-| `/onethu ddl` | 查看近期截止事项 |
-| `/onethu courses` | 查看当前学期网络学堂课程 |
-| `/onethu poll` | 手动触发一次主动巡检 |
+| 分类 | 指令 | 说明 |
+| --- | --- | --- |
+| 总览与状态 | `/onethu status` | 查看 OneTHU CLI 连接与登录状态 |
+| | `/onethu digest` | 一屏汇总近期截止、日程、校园卡与宿舍电费 |
+| | `/onethu poll` | 手动触发一次主动巡检 |
+| 学习与考试 | `/onethu ddl` | 查看近期截止事项 |
+| | `/onethu courses` | 查看当前学期网络学堂课程 |
+| | `/onethu hw [课程关键词]` | 查看网络学堂未交/指定课程作业 |
+| | `/onethu notices [课程关键词]` | 查看网络学堂课程公告 |
+| | `/onethu ykt [天数]` | 查看雨课堂近期作业 |
+| | `/onethu schedule [天数]` | 查看未来 N 天课表（默认 7 天） |
+| | `/onethu agenda [开始] [结束]` | 查看合并日程（默认今天起 14 天） |
+| | `/onethu exams` | 查看考试安排 |
+| | `/onethu report` | 查看成绩单摘要 |
+| 生活与校园 | `/onethu card` | 查看校园卡余额与近 7 天流水 |
+| | `/onethu dorm` | 查看宿舍电费余额 |
+| | `/onethu net` | 查看校园网余额与在线设备数 |
+| | `/onethu lib` | 查看图书馆预约记录 |
+| | `/onethu room [教学楼] [周次]` | 查看教学楼列表或空教室状态 |
+| | `/onethu mail [关键词]` | 查看清华邮箱最新邮件或关键词搜索 |
+| | `/onethu news [关键词]` | 查看清华新闻或关键词搜索 |
+| 通用只读直调 | `/onethu ops [命名空间]` | 浏览全部 100+ 可用只读操作目录 |
+| | `/onethu call <操作> [JSON数组]` | 直调任意 OneTHU 只读操作（如 `/onethu call info.schoolCalendar`） |
 
 ### LLM 工具
 
