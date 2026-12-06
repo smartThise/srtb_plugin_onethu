@@ -1,0 +1,13 @@
+{
+  "started": "OneTHU plugin started (mode={mode}, mutations={mutations}, proactive={proactive})",
+  "owner_private_only": "OneTHU accesses personal campus data and is restricted to the owner in private chat or WebUI.",
+  "status_header": "OneTHU Status",
+  "status_ok": "CLI: {cli}\nLogged in: {logged_in}\nAccount: {username}\nMode: {mode}",
+  "no_deadlines": "No upcoming deadlines found.",
+  "deadlines_header": "Upcoming deadlines ({count}):",
+  "no_courses": "No courses found for the current semester.",
+  "courses_header": "Current semester courses ({count}):",
+  "poll_baseline_done": "OneTHU proactive baseline initialized ({count} existing items). Future changes will be emitted to the Proactive Engine.",
+  "poll_done": "Proactive check finished: emitted {emitted} new event(s).",
+  "poll_failed": "OneTHU proactive check failed: {reason}"
+}

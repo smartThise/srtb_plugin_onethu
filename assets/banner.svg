@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 380" width="1280" height="380" role="img" aria-label="OneTHU for ShiritaiBot">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B0B0A"/>
+      <stop offset="100%" stop-color="#191917"/>
+    </linearGradient>
+    <linearGradient id="card" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#292927" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#1A1A18" stop-opacity="0.35"/>
+    </linearGradient>
+  </defs>
+
+  <!-- OneGUI Graphite Surface -->
+  <rect width="1280" height="380" rx="24" fill="url(#bg)"/>
+  <rect x="1" y="1" width="1278" height="378" rx="23" fill="none" stroke="#292927" stroke-width="2"/>
+
+  <!-- Left: Official OneTHU Typographic Mark -->
+  <g transform="translate(68, 46)">
+    <rect width="288" height="288" rx="56" fill="#000000" stroke="#292927" stroke-width="1.5"/>
+    <text x="48" y="138" fill="#FFFFFF" font-family="Georgia, 'Times New Roman', serif" font-size="108" font-weight="400" letter-spacing="-2">(</text>
+    <text x="86" y="138" fill="#FFFFFF" font-family="Georgia, 'Times New Roman', serif" font-size="96" font-weight="400" letter-spacing="-1">One</text>
+    <text x="64" y="236" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="88" font-weight="800" letter-spacing="2">THU</text>
+    <text x="236" y="238" fill="#FFFFFF" font-family="Georgia, 'Times New Roman', serif" font-size="108" font-weight="400">)</text>
+  </g>
+
+  <!-- Divider -->
+  <line x1="414" y1="84" x2="414" y2="296" stroke="#292927" stroke-width="1.5"/>
+
+  <!-- Right: Title & OneGUI Pill Metadata -->
+  <g transform="translate(468, 0)">
+    <text x="0" y="148" fill="#F4F4F2" font-family="Georgia, 'Times New Roman', serif" font-size="50" font-weight="400">One</text>
+    <text x="102" y="148" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="50" font-weight="800">THU</text>
+    <text x="224" y="148" fill="#7C7C78" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="40" font-weight="300">×</text>
+    <text x="266" y="148" fill="#E5E5E2" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="48" font-weight="600">ShiritaiBot</text>
+
+    <text x="2" y="200" fill="#A6A6A2" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif" font-size="22" font-weight="400">
+      校园万物，汇于一处 · 清华校园助手插件（Plugin API v2）
+    </text>
+
+    <text x="2" y="244" fill="#6F6F6B" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="14" letter-spacing="2.2">
+      ONE CLI · 180+ CAMPUS OPS · PROACTIVE ENGINE · AGPL-3.0
+    </text>
+
+    <!-- Subtle OneGUI Graphite Pills -->
+    <g transform="translate(0, 272)">
+      <rect x="0" y="0" width="156" height="32" rx="16" fill="url(#card)" stroke="#343431" stroke-width="1"/>
+      <text x="78" y="21" text-anchor="middle" fill="#D4D4D0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13">srtb_plugin_onethu</text>
+
+      <rect x="170" y="0" width="136" height="32" rx="16" fill="url(#card)" stroke="#343431" stroke-width="1"/>
+      <text x="238" y="21" text-anchor="middle" fill="#D4D4D0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13">Zero PyPI Deps</text>
+
+      <rect x="320" y="0" width="154" height="32" rx="16" fill="url(#card)" stroke="#343431" stroke-width="1"/>
+      <text x="397" y="21" text-anchor="middle" fill="#D4D4D0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13">Owner Private Only</text>
+    </g>
+  </g>
+</svg>

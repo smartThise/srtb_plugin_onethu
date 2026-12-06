@@ -1,0 +1,165 @@
+{
+  "cli_path": {
+    "type": "string",
+    "description": {
+      "zh-CN": "OneTHU CLI 可执行文件路径",
+      "en": "OneTHU CLI executable path"
+    },
+    "hint": {
+      "zh-CN": "默认从 PATH 查找 onethu；也可填写绝对路径（如 ~/.local/bin/onethu 或 node 包装脚本）。",
+      "en": "Defaults to `onethu` on PATH, or an absolute path such as ~/.local/bin/onethu."
+    },
+    "default": "onethu"
+  },
+  "connection_mode": {
+    "type": "string",
+    "description": {
+      "zh-CN": "连接模式",
+      "en": "Connection mode"
+    },
+    "hint": {
+      "zh-CN": "auto 优先复用已运行的桌面端或常驻 daemon；desktop 强制连接桌面应用；standalone 使用独立数据目录。",
+      "en": "auto reuses running desktop app or daemon; desktop forces desktop app; standalone uses an isolated data directory."
+    },
+    "options": ["auto", "desktop", "standalone"],
+    "labels": {
+      "zh-CN": ["自动（推荐）", "强制桌面端 (--desktop)", "独立模式 (--data-dir)"],
+      "en": ["Auto (recommended)", "Desktop (--desktop)", "Standalone (--data-dir)"]
+    },
+    "default": "auto"
+  },
+  "data_dir": {
+    "type": "string",
+    "description": {
+      "zh-CN": "独立数据目录（可选）",
+      "en": "Isolated data directory (optional)"
+    },
+    "hint": {
+      "zh-CN": "仅在需要隔离账号目录时填写，对应 onethu --data-dir。",
+      "en": "Optional path passed to `onethu --data-dir` for account isolation."
+    },
+    "default": ""
+  },
+  "endpoint": {
+    "type": "string",
+    "description": {
+      "zh-CN": "桌面端回环地址（可选）",
+      "en": "Desktop loopback endpoint (optional)"
+    },
+    "hint": {
+      "zh-CN": "留空使用默认地址；仅限本机回环地址，例如 http://127.0.0.1:8787。",
+      "en": "Leave blank for default; loopback only, e.g. http://127.0.0.1:8787."
+    },
+    "default": ""
+  },
+  "timeout_seconds": {
+    "type": "int",
+    "description": {
+      "zh-CN": "单次调用超时（秒）",
+      "en": "Per-call timeout (seconds)"
+    },
+    "slider": { "min": 10, "max": 150, "step": 5 },
+    "minimum": 10,
+    "maximum": 150,
+    "default": 45
+  },
+  "max_output_chars": {
+    "type": "int",
+    "description": {
+      "zh-CN": "工具返回最大字符数",
+      "en": "Max tool output characters"
+    },
+    "hint": {
+      "zh-CN": "超长 JSON 会自动截断，避免污染模型上下文和浪费 Token。",
+      "en": "Truncates oversized JSON responses to prevent LLM context bloat."
+    },
+    "slider": { "min": 1000, "max": 30000, "step": 1000 },
+    "minimum": 1000,
+    "maximum": 30000,
+    "default": 8000
+  },
+  "allow_mutations": {
+    "type": "bool",
+    "description": {
+      "zh-CN": "开放写操作工具（敏感）",
+      "en": "Enable mutation tool (sensitive)"
+    },
+    "hint": {
+      "zh-CN": "开启后注册 onethu_mutate（风险等级 sensitive），允许经审批后调用日程写入、预约、GitLab 评论等操作。仍受 OneTHU 本机执行策略约束。",
+      "en": "Registers `onethu_mutate` (risk: sensitive) for approved write operations. Still bounded by OneTHU's local execution policy."
+    },
+    "obvious_hint": true,
+    "default": false
+  },
+  "proactive": {
+    "type": "object",
+    "description": {
+      "zh-CN": "主动事件轮询（Proactive Engine）",
+      "en": "Proactive event polling"
+    },
+    "items": {
+      "enabled": {
+        "type": "bool",
+        "description": {
+          "zh-CN": "开启后台巡检并提交主动事件",
+          "en": "Enable background polling and emit proactive events"
+        },
+        "hint": {
+          "zh-CN": "首次同步仅建立基线，不会刷屏；后续将新作业、临近截止、新公告送入 ShiritaiBot 主动性引擎分诊。",
+          "en": "First sync only builds a baseline; subsequent runs emit new homework, upcoming deadlines, and notices to the Proactive Engine."
+        },
+        "default": false
+      },
+      "poll_interval_seconds": {
+        "type": "int",
+        "description": {
+          "zh-CN": "轮询间隔（秒）",
+          "en": "Poll interval (seconds)"
+        },
+        "hint": {
+          "zh-CN": "最低 300 秒，请遵守清华信息服务合理访问频率。",
+          "en": "Minimum 300 seconds to respect Tsinghua campus server rate limits."
+        },
+        "slider": { "min": 300, "max": 7200, "step": 300 },
+        "minimum": 300,
+        "maximum": 7200,
+        "default": 900
+      },
+      "watch_deadlines": {
+        "type": "bool",
+        "description": {
+          "zh-CN": "监控统一截止事项（info.deadlines）",
+          "en": "Watch unified deadlines (info.deadlines)"
+        },
+        "default": true
+      },
+      "watch_learn_notices": {
+        "type": "bool",
+        "description": {
+          "zh-CN": "监控网络学堂新公告（learn.notifications）",
+          "en": "Watch Web Learning notices (learn.notifications)"
+        },
+        "default": false
+      },
+      "watch_yuketang": {
+        "type": "bool",
+        "description": {
+          "zh-CN": "监控雨课堂作业（yuketang.homework）",
+          "en": "Watch Rain Classroom homework (yuketang.homework)"
+        },
+        "default": false
+      },
+      "remind_before_hours": {
+        "type": "int",
+        "description": {
+          "zh-CN": "截止前紧急提醒阈值（小时）",
+          "en": "Urgent reminder threshold before deadline (hours)"
+        },
+        "slider": { "min": 1, "max": 168, "step": 1 },
+        "minimum": 1,
+        "maximum": 168,
+        "default": 24
+      }
+    }
+  }
+}

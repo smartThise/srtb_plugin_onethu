@@ -1,0 +1,33 @@
+srtb_plugin_onethu — OneTHU Campus Assistant plugin for ShiritaiBot
+Copyright (c) 2026 OneTHU contributors (smartThise / gjl25)
+
+1. Plugin License (AGPL-3.0)
+This plugin (`srtb_plugin_onethu`) imports `shiritaibot.api` in-process and is
+independently implemented as a clean-room Python subprocess bridge containing no
+OneTHU source code. To remain legally compatible with ShiritaiBot (GNU AGPL-3.0),
+the source code of this plugin is licensed under the GNU Affero General Public
+License v3.0 (see LICENSE).
+
+2. OneTHU Runtime & Tsinghua Information Services Compliance
+This plugin invokes the user's locally installed OneTHU CLI (`onethu`) as an
+external process. OneTHU itself and its CLI runtime are governed by the OneTHU
+Noncommercial License (https://github.com/smartThise/OneTHU/blob/dev3/LICENSE),
+which prohibits commercial use and prohibits attacking or abusing Tsinghua
+University information services (including automated course sniping, seat
+hoarding, automated booking submissions, and high-frequency request floods).
+
+Accordingly, this plugin enforces technical guardrails aligned with those terms:
+- Automated booking operations (`library.book`, `libroom.book`, `kongjian.book`,
+  `venue.jump`) are blocked at the client layer.
+- Background proactive polling enforces a minimum interval of 300 seconds.
+- All tools and commands are restricted to the bot owner in private chat / WebUI.
+- No campus credentials are stored or logged by this plugin.
+
+3. Upstream Credits & Disclaimer
+- OneTHU: https://github.com/smartThise/OneTHU
+- ShiritaiBot: https://github.com/ShiritaiBot-Devs/ShiritaiBot
+- OneTHU upstream acknowledgements: THU Info, learnX, thu-learn-lib, NextTHUxk,
+  NextTHULearn, thu-tok-auto, yuketang-helper-auto.
+
+Both OneTHU and this plugin are unofficial projects and are neither affiliated
+with nor endorsed by Tsinghua University.

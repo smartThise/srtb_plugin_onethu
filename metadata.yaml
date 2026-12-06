@@ -1,0 +1,15 @@
+name: srtb_plugin_onethu
+display_name:
+  zh-CN: OneTHU 清华校园助手
+  en: OneTHU Campus Assistant
+desc:
+  zh-CN: 通过 OneTHU CLI 接入清华大学校园服务（网络学堂、雨课堂、课表、截止提醒、成绩、空教室、图书馆、校园卡、电费、日程、邮箱、云盘、GitLab 等），提供分级权限 LLM 工具、快捷指令与主动事件轮询。
+  en: Connects ShiritaiBot to Tsinghua University campus services via OneTHU CLI (Web Learning, Rain Classroom, schedule, deadlines, grades, classrooms, library, campus card, electricity, calendar, mail, cloud, GitLab) with risk-tiered LLM tools, slash commands, and proactive polling.
+short_desc:
+  zh-CN: 接入 OneTHU 全部清华校园服务与主动截止提醒
+  en: Full Tsinghua campus services & proactive deadline alerts via OneTHU CLI
+version: 0.1.0
+author: smartThise (OneTHU)
+repo: https://github.com/smartThise/srtb_plugin_onethu
+support_platforms: [qq, web]
+shiritaibot_version: ">=0.4"

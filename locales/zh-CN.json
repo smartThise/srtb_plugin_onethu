@@ -1,0 +1,13 @@
+{
+  "started": "OneTHU 插件已启动（模式：{mode}，写操作：{mutations}，主动轮询：{proactive}）",
+  "owner_private_only": "OneTHU 涉及个人校园数据，仅允许主人在私聊或管理后台中使用。",
+  "status_header": "OneTHU 状态",
+  "status_ok": "CLI 可用：{cli}\n登录状态：{logged_in}\n账号：{username}\n模式：{mode}",
+  "no_deadlines": "近期暂无待办截止事项。",
+  "deadlines_header": "近期截止事项（共 {count} 条）：",
+  "no_courses": "当前学期未查询到课程。",
+  "courses_header": "当前学期课程（共 {count} 门）：",
+  "poll_baseline_done": "已建立 OneTHU 主动巡检基线（记录 {count} 条现有事项），后续新变动将自动提交给主动性引擎。",
+  "poll_done": "主动巡检完成：共提交 {emitted} 条新事件（截止/作业/公告）。",
+  "poll_failed": "OneTHU 主动巡检失败：{reason}"
+}
